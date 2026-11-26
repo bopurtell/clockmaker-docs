@@ -22,10 +22,10 @@ The build fetches public Git repositories and reads exact pinned commits. For a 
 
 1. Review install instructions, tutorials, guides, CLI/configuration reference, troubleshooting and release notes at the software tag.
 2. Add the release tag and its resolved commit SHA to the project's `versions` mapping in `sources.yml`. Existing version pins should remain unchanged. Set `latest` to the released version. Projects without a release use `dev` only.
-3. Review the explicit page allowlist and any version-specific extra pages. Keep implementation tickets, evidence and historical handoffs out of the portal.
+3. Review the explicit page allowlist and any version-specific extra pages. Use `version_sections` to override the entire section mapping for a version with a different documentation layout, so older releases keep building. Keep implementation tickets, evidence and historical handoffs out of the portal.
 4. Run a strict build, review the rendered guides, then open a PR here. A merge to main publishes via GitHub Actions.
 
-The project landing page lists all published versions. The `latest/` landing page links to the current release. Public preview content lives under `dev/`. Repository links outside the selected pages are pinned to the same source revision. Historical source documents may still contain obsolete links; fix those at the source in a future release.
+The project landing page lists all published versions. Published `latest/` page URLs redirect to the corresponding page in the current release. Public preview content lives under `dev/`. Repository links outside the selected pages are pinned to the same source revision. Historical source documents may still contain obsolete links; fix those at the source in a future release.
 
 ## Custom domain
 

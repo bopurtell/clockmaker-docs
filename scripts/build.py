@@ -1,5 +1,6 @@
 """Assemble version-pinned public documentation and build the portal."""
 import argparse
+from html import escape
 from pathlib import Path
 import posixpath
 import re
@@ -22,7 +23,8 @@ def snapshot(project, version, revision, checkout, destination):
     repository = project["repository"]
     base = f"https://github.com/bopurtell/{repository}"
     files = set(git(checkout, "ls-tree", "-r", "--name-only", revision).decode().splitlines())
-    sections = {name: list(paths) for name, paths in project["sections"].items()}
+    version_sections = project.get("version_sections", {}).get(version, project["sections"])
+    sections = {name: list(paths) for name, paths in version_sections.items()}
     for name, paths in project.get("extra_sections", {}).get(version, {}).items():
         sections.setdefault(name, []).extend(paths)
     selected = {path for paths in sections.values() for path in paths}
@@ -31,6 +33,7 @@ def snapshot(project, version, revision, checkout, destination):
         raise ValueError(f"{repository}/{version}: missing {sorted(missing)}")
     mapped = {path: path for path in selected}
     mapped["README.md"] = "index.md"
+    mapped["docs/README.md"] = "guide-index.md"
     # Keep original paths for other pages so source links remain easy to trace.
     def rewrite(text, source):
         def replace(match):
@@ -63,7 +66,35 @@ def snapshot(project, version, revision, checkout, destination):
         if path == "README.md":
             content = f"**Documentation version:** `{version}` · [Source revision]({base}/tree/{revision})\n\n" + content
         output.write_text(rewrite(content, path))
-    return [{section: [{titles[path]: str(destination.relative_to(ROOT / '.generated/docs') / mapped[path])} for path in paths]} for section, paths in sections.items()]
+    index = ["# Guide index"]
+    for section, paths in sections.items():
+        index.extend(["", f"## {section}", ""])
+        index.extend(f"- [{titles[path]}]({mapped[path]})" for path in paths)
+    (destination / "guide-index.md").write_text("\n".join(index) + "\n")
+    relative = destination.relative_to(ROOT / ".generated/docs")
+    return [{"Guide index": str(relative / "guide-index.md")}] + [
+        {section: [{titles[path]: str(relative / mapped[path])} for path in paths]}
+        for section, paths in sections.items()
+    ]
+
+
+def latest_redirects(projects):
+    """Keep stable release URLs without duplicating indexed documentation."""
+    for slug, project in projects.items():
+        latest = project.get("latest")
+        if not latest:
+            continue
+        directory = ROOT / "site" / slug
+        for source in (directory / latest).rglob("index.html"):
+            target = directory / "latest" / source.relative_to(directory / latest)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            url = escape(posixpath.relpath(source.parent, target.parent) + "/", quote=True)
+            target.write_text(
+                '<!doctype html><html lang="en"><meta charset="utf-8">'
+                f'<title>Latest documentation</title><link rel="canonical" href="{url}">'
+                f'<meta http-equiv="refresh" content="0; url={url}">'
+                f'<p><a href="{url}">Open the latest release documentation</a></p></html>\n'
+            )
 
 
 def main():
@@ -83,9 +114,10 @@ def main():
             repository = project["repository"]
             checkout = Path(temporary) / repository
             if args.local:
-                checkout = args.local / repository
+                workspace = args.local.resolve()
+                checkout = workspace / repository
                 if not checkout.exists() and repository == "cobalt":
-                    checkout = args.local.parent / repository
+                    checkout = workspace.parent / repository
             else:
                 subprocess.run(["git", "clone", "--quiet", "--bare", "--filter=blob:none", f"https://github.com/bopurtell/{repository}.git", str(checkout)], check=True)
             project_dir = generated / "docs" / slug
@@ -112,6 +144,8 @@ def main():
     output = generated / "mkdocs.yml"
     output.write_text(yaml.safe_dump(config, sort_keys=False))
     subprocess.run(["mkdocs", "serve" if args.serve else "build", "--strict", "-f", str(output)], check=True)
+    if not args.serve:
+        latest_redirects(projects)
 
 
 if __name__ == "__main__":
