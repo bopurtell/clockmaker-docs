@@ -1,0 +1,49 @@
+hardcaml-asic:
+  title: Hardcaml ASIC
+  repository: hardcaml_asic
+  versions:
+    v0.1.0: 9c8cd16a6a04d42e38b7495394fc1348a9d55727
+  latest: v0.1.0
+  sections:
+    Getting started: [README.md, docs/guides/consumer-installation.md, docs/guides/bootstrap.md]
+    Tutorials: [docs/guides/stage-quickstart.md, docs/guides/memory-example.md]
+    How-to guides: [docs/guides/usage.md, docs/guides/chip-targets.md, docs/guides/bundle-emission.md, docs/guides/resource-preparation.md, docs/guides/timing-intent.md, docs/guides/flow.md, docs/guides/ocaml-stage-recipes.md, docs/guides/named-flows.md, docs/guides/segmented-sram.md, docs/guides/resource-realization.md, docs/guides/resource-inspection.md, docs/guides/variant-comparison.md]
+    Reference: [docs/reference/target-reference.md, docs/reference/program-memory-contract.md, docs/reference/native-historical-methodology.md]
+    Concepts: [docs/architecture.md]
+hardcaml-asic-example:
+  title: Hardcaml ASIC Example
+  repository: hardcaml_asic_example
+  versions:
+    dev: 0b3c748e58358263b7edb31ccc7d11ea85fffa01
+  sections:
+    Getting started: [README.md]
+    How-to guides: [docs/headless_flow.md, docs/silver.md, docs/workbench_main.md, docs/resource_preparation.md]
+    Concepts: [docs/repository_layout.md]
+silver:
+  title: Silver
+  repository: silver
+  versions:
+    dev: b363c062f58f0d0fa255c746cca95871436520ca
+  sections:
+    Getting started: [README.md, docs/install.md, docs/project_workflows.md]
+    Tutorials: [docs/bluespec_classic.md, docs/synthetic_flow.md, examples/cyclesim_counter/README.md]
+    How-to guides: [docs/project_management.md, docs/existing_project_setup.md, docs/bluespec_existing_projects.md, docs/launch-target.md, docs/checklist_launch_workflow.md, docs/synthesis_inspection.md, docs/resource_inspector.md, docs/timing_workspace_usability.md, docs/finalization_and_artifacts.md, docs/testing_workspace.md, docs/simulation_setup.md, docs/workloads.md, docs/workloads_workspace.md, docs/cobalt_editor.md, docs/appearance_presets.md, docs/default_layout_restore.md, docs/project_preparation.md]
+    Reference: [docs/terminal_controls.md, docs/workspace_configuration.md, docs/structured_simulation.md, docs/asic_provider_integration.md, docs/simulation_provider_contract.md, provider/README.md, docs/hierarchy_tile.md, docs/identifier_compression.md]
+    Concepts: [docs/run_contexts.md, docs/execution_durations.md]
+    Migration: [docs/migration_guides/project-configuration.md]
+cobalt:
+  title: Cobalt
+  repository: cobalt
+  versions:
+    release-0.1.0a: 6c0a8080aa5479916d893e5778ca55bc704e3b59
+    dev: 7fc47d5ad93dcb218affa5e412075a50f4b3bdd0
+  latest: release-0.1.0a
+  sections:
+    Getting started: [README.md, docs/releases.md]
+    How-to guides: [docs/configuration.md, docs/snippets.md, docs/directory_workspace.md, docs/pickers.md]
+    Reference: [docs/editor_reference.md]
+    Concepts: [docs/architecture.md]
+  extra_sections:
+    dev:
+      Getting started: [docs/source-install.md]
+      How-to guides: [bin/SILVER_OVERVIEW.md]

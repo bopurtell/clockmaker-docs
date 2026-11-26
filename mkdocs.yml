@@ -1,0 +1,43 @@
+site_name: Clockmaker in Carteret | Documentation
+site_url: https://bopurtell.github.io/clockmaker-docs/
+site_description: User documentation for Clockmaker in Carteret engineering tools.
+repo_url: https://github.com/bopurtell/clockmaker-docs
+site_dir: site
+docs_dir: .generated/docs
+theme:
+  name: material
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.suggest
+  palette:
+    - scheme: default
+      primary: slate
+      accent: amber
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - scheme: slate
+      primary: black
+      accent: amber
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+  font: false
+markdown_extensions:
+  - admonition
+  - tables
+  - attr_list
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - toc:
+      permalink: true
+plugins:
+  - search
+extra:
+  social:
+    - icon: material/web
+      link: https://clockmakerincarteret.com/

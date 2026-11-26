@@ -1,0 +1,118 @@
+"""Assemble version-pinned public documentation and build the portal."""
+import argparse
+from pathlib import Path
+import posixpath
+import re
+import shutil
+import subprocess
+import tempfile
+from urllib.parse import urlsplit
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+LINK = re.compile(r'(!?\[[^\]]*\]\()([^\s)]+)([^)\n]*\))')
+
+
+def git(directory, *args):
+    return subprocess.check_output(["git", "-C", str(directory), *args])
+
+
+def snapshot(project, version, revision, checkout, destination):
+    repository = project["repository"]
+    base = f"https://github.com/bopurtell/{repository}"
+    files = set(git(checkout, "ls-tree", "-r", "--name-only", revision).decode().splitlines())
+    sections = {name: list(paths) for name, paths in project["sections"].items()}
+    for name, paths in project.get("extra_sections", {}).get(version, {}).items():
+        sections.setdefault(name, []).extend(paths)
+    selected = {path for paths in sections.values() for path in paths}
+    missing = selected - files
+    if missing:
+        raise ValueError(f"{repository}/{version}: missing {sorted(missing)}")
+    mapped = {path: path for path in selected}
+    mapped["README.md"] = "index.md"
+    # Keep original paths for other pages so source links remain easy to trace.
+    def rewrite(text, source):
+        def replace(match):
+            prefix, target, suffix = match.groups()
+            url = urlsplit(target)
+            if url.scheme or url.netloc or not url.path or url.path.startswith("/"):
+                return match.group(0)
+            resolved = posixpath.normpath(posixpath.join(posixpath.dirname(source), url.path))
+            fragment = ("#" + url.fragment) if url.fragment else ""
+            if resolved in mapped:
+                target = posixpath.relpath(mapped[resolved], posixpath.dirname(mapped[source]) or ".") + fragment
+            elif prefix.startswith("!") and resolved in files:
+                asset = destination / resolved
+                asset.parent.mkdir(parents=True, exist_ok=True)
+                asset.write_bytes(git(checkout, "show", f"{revision}:{resolved}"))
+                target = posixpath.relpath(resolved, posixpath.dirname(mapped[source]) or ".") + fragment
+            else:
+                kind = "blob" if resolved in files else "tree"
+                target = f"{base}/{kind}/{revision}/{resolved}{fragment}"
+            return prefix + target + suffix
+        return LINK.sub(replace, text)
+
+    titles = {}
+    for path in sorted(selected):
+        content = git(checkout, "show", f"{revision}:{path}").decode()
+        title = next((line[2:] for line in content.splitlines() if line.startswith("# ")), Path(path).stem)
+        titles[path] = title
+        output = destination / mapped[path]
+        output.parent.mkdir(parents=True, exist_ok=True)
+        if path == "README.md":
+            content = f"**Documentation version:** `{version}` · [Source revision]({base}/tree/{revision})\n\n" + content
+        output.write_text(rewrite(content, path))
+    return [{section: [{titles[path]: str(destination.relative_to(ROOT / '.generated/docs') / mapped[path])} for path in paths]} for section, paths in sections.items()]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--local", type=Path, help="Read pinned commits from sibling checkouts instead of cloning public repositories")
+    parser.add_argument("--serve", action="store_true")
+    args = parser.parse_args()
+    generated = ROOT / ".generated"
+    if generated.exists():
+        shutil.rmtree(generated)
+    shutil.copytree(ROOT / "docs", generated / "docs")
+    config = yaml.safe_load((ROOT / "mkdocs.yml").read_text())
+    projects = yaml.safe_load((ROOT / "sources.yml").read_text())
+    nav = [{"Home": "index.md"}]
+    with tempfile.TemporaryDirectory() as temporary:
+        for slug, project in projects.items():
+            repository = project["repository"]
+            checkout = Path(temporary) / repository
+            if args.local:
+                checkout = args.local / repository
+                if not checkout.exists() and repository == "cobalt":
+                    checkout = args.local.parent / repository
+            else:
+                subprocess.run(["git", "clone", "--quiet", "--bare", "--filter=blob:none", f"https://github.com/bopurtell/{repository}.git", str(checkout)], check=True)
+            project_dir = generated / "docs" / slug
+            project_dir.mkdir()
+            landing = [f"# {project['title']}", "", f"[Source repository](https://github.com/bopurtell/{repository})", "", "## Documentation versions", ""]
+            branches = [{"Versions": f"{slug}/index.md"}]
+            for version, revision in project["versions"].items():
+                label = "Development preview" if version == "dev" else version
+                landing.append(f"- [{label}]({version}/index.md)")
+                branches.append({label: snapshot(project, version, revision, checkout, project_dir / version)})
+            if latest := project.get("latest"):
+                landing.insert(4, f"[Latest release documentation](latest/index.md)")
+                alias = project_dir / "latest"
+                alias.mkdir()
+                (alias / "index.md").write_text(f"# Latest release: {latest}\n\n[Open {project['title']} {latest} documentation](../{latest}/index.md).\n")
+                branches.insert(1, {"Latest release": f"{slug}/latest/index.md"})
+            else:
+                landing.append("\nNo tagged release documentation is available yet.")
+            (project_dir / "index.md").write_text("\n".join(landing) + "\n")
+            nav.append({project["title"]: branches})
+    config["nav"] = nav
+    config["docs_dir"] = str(generated / "docs")
+    config["site_dir"] = str(ROOT / "site")
+    output = generated / "mkdocs.yml"
+    output.write_text(yaml.safe_dump(config, sort_keys=False))
+    subprocess.run(["mkdocs", "serve" if args.serve else "build", "--strict", "-f", str(output)], check=True)
+
+
+if __name__ == "__main__":
+    main()
