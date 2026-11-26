@@ -34,6 +34,18 @@ def snapshot(project, version, revision, checkout, destination):
     mapped = {path: path for path in selected}
     mapped["README.md"] = "index.md"
     mapped["docs/README.md"] = "guide-index.md"
+    archive_note = project.get("archived_versions", {}).get(version)
+
+    def archive_notice(page):
+        if not archive_note:
+            return ""
+        current = destination.parent / project.get("latest", "dev") / "index.md"
+        link = posixpath.relpath(current, page.parent)
+        return (
+            "---\nsearch:\n  exclude: true\n---\n\n"
+            f"> **Archived documentation.** {archive_note} "
+            f"[Current {project['title']} documentation]({link}).\n\n"
+        )
     # Keep original paths for other pages so source links remain easy to trace.
     def rewrite(text, source):
         def replace(match):
@@ -65,12 +77,15 @@ def snapshot(project, version, revision, checkout, destination):
         output.parent.mkdir(parents=True, exist_ok=True)
         if path == "README.md":
             content = f"**Documentation version:** `{version}` · [Source revision]({base}/tree/{revision})\n\n" + content
-        output.write_text(rewrite(content, path))
+            if archive_note:
+                titles[path] = "Historical release overview"
+        output.write_text(archive_notice(output) + rewrite(content, path))
     index = ["# Guide index"]
     for section, paths in sections.items():
         index.extend(["", f"## {section}", ""])
         index.extend(f"- [{titles[path]}]({mapped[path]})" for path in paths)
-    (destination / "guide-index.md").write_text("\n".join(index) + "\n")
+    guide_index = destination / "guide-index.md"
+    guide_index.write_text(archive_notice(guide_index) + "\n".join(index) + "\n")
     relative = destination.relative_to(ROOT / ".generated/docs")
     return [{"Guide index": str(relative / "guide-index.md")}] + [
         {section: [{titles[path]: str(relative / mapped[path])} for path in paths]}
@@ -81,7 +96,7 @@ def snapshot(project, version, revision, checkout, destination):
 def latest_redirects(projects):
     """Keep stable release URLs without duplicating indexed documentation."""
     for slug, project in projects.items():
-        latest = project.get("latest")
+        latest = project.get("latest") or project.get("legacy_latest")
         if not latest:
             continue
         directory = ROOT / "site" / slug
@@ -125,8 +140,13 @@ def main():
             landing = [f"# {project['title']}", "", f"[Source repository](https://github.com/bopurtell/{repository})", "", "## Documentation versions", ""]
             branches = [{"Versions": f"{slug}/index.md"}]
             for version, revision in project["versions"].items():
-                label = "Development preview" if version == "dev" else version
+                archive_note = project.get("archived_versions", {}).get(version)
+                label = "Current documentation (development preview)" if version == "dev" else version
+                if archive_note:
+                    label = f"Archived release ({version})"
                 landing.append(f"- [{label}]({version}/index.md)")
+                if archive_note:
+                    landing.append(f"  — {archive_note}")
                 branches.append({label: snapshot(project, version, revision, checkout, project_dir / version)})
             if latest := project.get("latest"):
                 landing.insert(4, f"[Latest release documentation](latest/index.md)")
@@ -135,7 +155,7 @@ def main():
                 (alias / "index.md").write_text(f"# Latest release: {latest}\n\n[Open {project['title']} {latest} documentation](../{latest}/index.md).\n")
                 branches.insert(1, {"Latest release": f"{slug}/latest/index.md"})
             else:
-                landing.append("\nNo tagged release documentation is available yet.")
+                landing.append("\nNo current tagged release documentation is available yet.")
             (project_dir / "index.md").write_text("\n".join(landing) + "\n")
             nav.append({project["title"]: branches})
     config["nav"] = nav

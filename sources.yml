@@ -23,7 +23,7 @@ silver:
   title: Silver
   repository: silver
   versions:
-    dev: b363c062f58f0d0fa255c746cca95871436520ca
+    dev: 1e9baf0308d1b54d782a448d277174e7d5cd74fe
   sections:
     Getting started: [README.md, docs/install.md, docs/project_workflows.md]
     Tutorials: [docs/bluespec_classic.md, docs/synthetic_flow.md, examples/cyclesim_counter/README.md]
@@ -35,9 +35,11 @@ cobalt:
   title: Cobalt
   repository: cobalt
   versions:
+    dev: 112b59364e2f9696cf59197e30c3b4dc81f24fe6
     release-0.1.0a: 6c0a8080aa5479916d893e5778ca55bc704e3b59
-    dev: 7fc47d5ad93dcb218affa5e412075a50f4b3bdd0
-  latest: release-0.1.0a
+  archived_versions:
+    release-0.1.0a: This historical release predates the Cobalt rename. Its executable, configuration paths and package names use the former product name. For current Cobalt usage, consult the development preview.
+  legacy_latest: dev
   sections:
     Getting started: [README.md, docs/releases.md]
     How-to guides: [docs/configuration.md, docs/snippets.md, docs/directory_workspace.md, docs/pickers.md]

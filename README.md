@@ -27,6 +27,8 @@ The build fetches public Git repositories and reads exact pinned commits. For a 
 
 The project landing page lists all published versions. Published `latest/` page URLs redirect to the corresponding page in the current release. Public preview content lives under `dev/`. Repository links outside the selected pages are pinned to the same source revision. Historical source documents may still contain obsolete links; fix those at the source in a future release.
 
+Use `archived_versions` to label superseded historical releases and exclude their pages from the portal search. Cobalt's `release-0.1.0a` predates its rename; its original executable and configuration names remain accurate for that binary. Its current Cobalt documentation is under `dev/`. `legacy_latest` redirects previously published `latest/` URLs to that preview until a new named release is available; remove it when setting `latest`.
+
 ## Custom domain
 
 The initial site uses GitHub Pages' default URL. To switch to `docs.clockmakerincarteret.com`, verify the domain in GitHub account Pages settings, add a DNS-only CNAME for `docs` pointing to `bopurtell.github.io` in the domain's DNS provider, set the custom domain in this repository's Pages settings, enable HTTPS after certificate provisioning and update `site_url` in `mkdocs.yml`. Keep the Astro blog at the apex domain. Update its navigation link when the custom domain resolves.
