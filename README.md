@@ -27,7 +27,7 @@ The build fetches public Git repositories and reads exact pinned commits. For a 
 
 The project landing page lists all published versions. Published `latest/` page URLs redirect to the corresponding page in the current release. Public preview content lives under `dev/`. Repository links outside the selected pages are pinned to the same source revision. Historical source documents may still contain obsolete links; fix those at the source in a future release.
 
-Use `archived_versions` to label superseded historical releases and exclude their pages from the portal search. Cobalt's `release-0.1.0a` predates its rename; its original executable and configuration names remain accurate for that binary. Its current Cobalt documentation is under `dev/`. `legacy_latest` redirects previously published `latest/` URLs to that preview until a new named release is available; remove it when setting `latest`.
+Use `archived_versions` to label superseded historical releases and exclude their pages from the portal search. Cobalt's `release-0.1.0a` predates its rename; its original executable and configuration names remain accurate for that binary. Its current documentation is under `v0.1.0/`. Set `legacy_dev: true` when retiring a preview to redirect its existing `dev/` page URLs to the latest release. `legacy_latest` redirects previously published `latest/` URLs to a preview until a named release is available; remove it when setting `latest`.
 
 ## Custom domain
 

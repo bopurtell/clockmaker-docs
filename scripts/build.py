@@ -100,16 +100,20 @@ def latest_redirects(projects):
         if not latest:
             continue
         directory = ROOT / "site" / slug
-        for source in (directory / latest).rglob("index.html"):
-            target = directory / "latest" / source.relative_to(directory / latest)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            url = escape(posixpath.relpath(source.parent, target.parent) + "/", quote=True)
-            target.write_text(
-                '<!doctype html><html lang="en"><meta charset="utf-8">'
-                f'<title>Latest documentation</title><link rel="canonical" href="{url}">'
-                f'<meta http-equiv="refresh" content="0; url={url}">'
-                f'<p><a href="{url}">Open the latest release documentation</a></p></html>\n'
-            )
+        aliases = ["latest"]
+        if project.get("legacy_dev") and "dev" not in project["versions"]:
+            aliases.append("dev")
+        for alias in aliases:
+            for source in (directory / latest).rglob("index.html"):
+                target = directory / alias / source.relative_to(directory / latest)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                url = escape(posixpath.relpath(source.parent, target.parent) + "/", quote=True)
+                target.write_text(
+                    '<!doctype html><html lang="en"><meta charset="utf-8">'
+                    f'<title>Latest documentation</title><link rel="canonical" href="{url}">'
+                    f'<meta http-equiv="refresh" content="0; url={url}">'
+                    f'<p><a href="{url}">Open the latest release documentation</a></p></html>\n'
+                )
 
 
 def main():
